@@ -13,7 +13,6 @@ import time
 import numpy as np
 import cv2
 import mediapipe as mp
-import pygame
 import streamlit as st
 
 # ============================================================
@@ -115,33 +114,47 @@ LEFT_EYE = [362, 385, 387, 263, 373, 380]
 RIGHT_EYE = [33, 160, 158, 133, 153, 144]
 MOUTH = [61, 291, 39, 181, 0, 17, 269, 405]
 
-# ============================================================
-# SOUND ALERT (generated in-memory, no .wav file needed)
-# ============================================================
+# ----------------------------
+# 3. SOUND ALERT SETUP
+# ----------------------------
 @st.cache_resource
 def get_beep_sounds():
-    pygame.mixer.init(frequency=44100, size=-16, channels=2)
+    """Try to initialize pygame beeps. If it fails (e.g. on Streamlit Cloud),
+    return dummy functions that do nothing."""
+    try:
+        import pygame
+        pygame.mixer.init(frequency=44100, size=-16, channels=2)
 
-    def generate_beep(frequency=1000, duration_ms=400, volume=0.5):
-        sample_rate = 44100
-        n_samples = int(sample_rate * duration_ms / 1000)
-        t = np.linspace(0, duration_ms / 1000, n_samples, False)
-        wave = np.sin(frequency * t * 2 * np.pi)
-        audio = (wave * volume * 32767).astype(np.int16)
-        stereo_audio = np.column_stack((audio, audio))
-        return pygame.sndarray.make_sound(stereo_audio)
+        def generate_beep(frequency=1000, duration_ms=400, volume=0.5):
+            sample_rate = 44100
+            n_samples = int(sample_rate * duration_ms / 1000)
+            t = np.linspace(0, duration_ms / 1000, n_samples, False)
+            wave = np.sin(frequency * t * 2 * np.pi)
+            audio = (wave * volume * 32767).astype(np.int16)
+            stereo_audio = np.column_stack((audio, audio))
+            return pygame.sndarray.make_sound(stereo_audio)
 
-    drowsy_beep = generate_beep(frequency=1200, duration_ms=400)
-    yawn_beep = generate_beep(frequency=700, duration_ms=400)
-    return drowsy_beep, yawn_beep
+        drowsy_beep = generate_beep(frequency=1200, duration_ms=400)
+        yawn_beep = generate_beep(frequency=700, duration_ms=400)
+        return drowsy_beep, yawn_beep
+    except Exception:
+        # Pygame not available (e.g. Streamlit Cloud) — return dummy sounds
+        return None, None
+
 
 drowsy_beep, yawn_beep = get_beep_sounds()
 
 
 def play_beep(sound):
-    if enable_sound and sound and not pygame.mixer.get_busy():
-        sound.play()
-
+    """Play a beep sound if available (None on cloud)."""
+    if sound is None or not enable_sound:
+        return
+    try:
+        import pygame
+        if not pygame.mixer.get_busy():
+            sound.play()
+    except Exception:
+        pass
 
 # ============================================================
 # EAR / MAR MATH

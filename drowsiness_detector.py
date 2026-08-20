@@ -14,7 +14,6 @@ import time
 import numpy as np
 import mediapipe as mp
 import pygame
-
 # ----------------------------
 # 1. CONFIG / THRESHOLDS
 #    (you WILL tune these in Step 5 of the README using your own face)
@@ -63,7 +62,6 @@ alert_sound = generate_beep(frequency=1000, duration_ms=400)
 def play_alert():
     if alert_sound and not pygame.mixer.get_busy():
         alert_sound.play()
-
 # ----------------------------
 # 4. EAR / MAR MATH
 # ----------------------------
